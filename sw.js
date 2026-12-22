@@ -25,6 +25,20 @@ async function page(e) {
   return Promise.race([net.then(r => r.ok ? r : saved).catch(() => saved), slow]);
 }
 
+// 더한 녹음과 빈칸 목록은 늘 새것을 먼저 받는다.
+async function fresh(req) {
+  const cache = await caches.open(NAME);
+  try {
+    const r = await fetch(req);
+    if (r.ok) await cache.put(req, r.clone());
+    return r;
+  } catch (x) {
+    const saved = await cache.match(req);
+    if (saved) return saved;
+    throw x;
+  }
+}
+
 async function asset(req) {
   const cache = await caches.open(NAME);
   const saved = await cache.match(req);
@@ -38,5 +52,6 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (e.request.mode === 'navigate') return e.respondWith(page(e));
+  if (u.origin === location.origin && u.pathname.endsWith('/more.bin')) return e.respondWith(fresh(e.request));
   if (u.origin === location.origin || /^fonts\.(googleapis|gstatic)\.com$/.test(u.host)) e.respondWith(asset(e.request));
 });
