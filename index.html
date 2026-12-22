@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<title>말씀</title>
+<title>말씀퀴즈</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="말씀퀴즈"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4b2a1a">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
@@ -75,6 +79,9 @@ article h1 span{display:block}
 #quiz .w{width:100%;display:flex;align-items:center;height:56px}#quiz .top{background:var(--head);color:#fff}
 #quiz button{min-height:46px;font-weight:700;display:flex;align-items:center;gap:4px}
 #quiz iframe{flex:1;width:100%;border:0}
+.inst{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;font-weight:700;color:#ffe9dc!important;text-decoration:underline;text-underline-offset:4px}
+dialog{max-width:340px;border:0;border-radius:18px;padding:22px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+dialog h2{padding:0 0 8px;font-size:22px}dialog ol{margin:0 0 16px;padding-left:1.3em}dialog li{display:list-item;border:0;padding:4px 0}dialog .btn{width:100%}
 .end{display:grid;gap:10px;border-top:1px solid var(--line);padding:26px 0 60px}
 .end .btn{width:100%}
 .pn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -94,11 +101,11 @@ article h1 span{display:block}
 #years button{color:#f0cdb6;min-height:44px;font-weight:700;font-size:18px;border-bottom:3px solid transparent}
 #years button[aria-pressed=true]{color:#fff;border-color:var(--lens)}
 </style></head><body>
-<main id="lock" hidden><form id="lf"><h1>말씀</h1><label for="pw">비밀번호를 입력해 주세요</label>
+<main id="lock" hidden><form id="lf"><h1>말씀퀴즈</h1><label for="pw">비밀번호를 입력해 주세요</label>
 <input id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
-<button class="btn lens" id="open">말씀 열기</button><p id="lm" role="alert"></p></form></main>
+<button class="btn lens" id="open">말씀 열기</button><p id="lm" role="alert"></p><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>폰에 어플로 저장</button></form></main>
 <main id="home" hidden>
-<header><div class="w"><h1 id="ttl">말씀</h1><div id="years"></div><div id="new"></div></div></header>
+<header><div class="w"><h1 id="ttl">말씀</h1><div id="years"></div><div id="new"></div><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>폰에 어플로 저장</button></div></header>
 <nav><div class="w">
 <div class="find"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input id="q" type="search" placeholder="제목이나 말씀 내용 찾기" aria-label="말씀 찾기" autocomplete="off"></div>
 <div class="chips" id="kinds"></div><div class="chips" id="months" aria-label="월 바로 가기"></div>
@@ -232,4 +239,28 @@ $('lf').onsubmit=async e=>{
   $('lock').hidden=false;
 })();
 }
-</script></body></html>
+</script><dialog id="how"><h2>폰에 어플로 저장</h2><ol id="steps"></ol><button type="button" class="btn lens" id="hx">알겠어요</button></dialog>
+<script>
+{
+let ask=null;
+const btns=[...document.querySelectorAll('.inst')],how=document.getElementById('how'),
+app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),
+inapp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|; wv\)/i.test(ua);
+const steps=inapp?['오른쪽 위나 아래의 메뉴를 눌러요.','다른 브라우저로 열기를 눌러 '+(ios?'사파리':'크롬')+'로 열어요.','거기서 이 버튼을 다시 눌러요.']
+ :ios?['사파리에서 공유 버튼(네모에서 화살표가 위로 나온 모양)을 눌러요. 안 보이면 점 세 개(…)를 먼저 눌러요.','목록에서 홈 화면에 추가를 눌러요.','추가를 누르면 홈 화면에 말씀퀴즈 아이콘이 생겨요.']
+ :['크롬 오른쪽 위의 점 세 개를 눌러요.','홈 화면에 추가나 앱 설치를 눌러요.','설치를 누르면 말씀퀴즈 아이콘이 생겨요.'];
+document.getElementById('steps').innerHTML=steps.map(s=>`<li>${s}</li>`).join('');
+const show=v=>btns.forEach(b=>b.hidden=!v);
+show(!app);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+addEventListener('appinstalled',()=>show(false));
+btns.forEach(b=>b.addEventListener('click',async()=>{
+  if(ask){const e=ask;ask=null;e.prompt();return}
+  how.showModal();
+}));
+document.getElementById('hx').onclick=()=>how.close();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.error(e));
+}
+</script>
+</body></html>
