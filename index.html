@@ -79,9 +79,12 @@ article h1 span{display:block}
 #quiz .w{width:100%;display:flex;align-items:center;height:56px}#quiz .top{background:var(--head);color:#fff}
 #quiz button{min-height:46px;font-weight:700;display:flex;align-items:center;gap:4px}
 #quiz iframe{flex:1;width:100%;border:0}
-.inst{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;font-weight:700;color:#ffe9dc!important;text-decoration:underline;text-underline-offset:4px}
-dialog{max-width:340px;border:0;border-radius:18px;padding:22px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
-dialog h2{padding:0 0 8px;font-size:22px}dialog ol{margin:0 0 16px;padding-left:1.3em}dialog li{display:list-item;border:0;padding:4px 0}dialog .btn{width:100%}
+.inst{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:340px;min-height:50px;margin-top:14px;border:2px solid #ffd23f!important;border-radius:25px;font-weight:700;color:#ffd23f!important}
+dialog{width:calc(100% - 36px);max-width:350px;border:0;border-radius:20px;padding:24px 22px;background:var(--bg);color:var(--ink);text-align:center}dialog::backdrop{background:#000a}
+dialog img{width:76px;height:76px;border-radius:18px;display:block;margin:0 auto 12px}
+dialog h2{padding:0 0 6px;font-size:23px}dialog p{margin:0 0 16px}dialog .btn{width:100%;min-height:54px;font-size:18px;margin-top:4px}
+dialog .st{display:flex;align-items:center;gap:14px;text-align:left;font-size:18px;font-weight:700;margin:0 0 14px}dialog .st svg{width:52px;height:52px;padding:11px;border-radius:14px;background:var(--soft);color:#0a7aff}dialog .st small{display:block;font-weight:400;font-size:15px;color:var(--mute)}
+#hx{min-height:46px;width:100%;margin-top:6px;color:var(--mute)}
 .end{display:grid;gap:10px;border-top:1px solid var(--line);padding:26px 0 60px}
 .end .btn{width:100%}
 .pn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -103,9 +106,9 @@ dialog h2{padding:0 0 8px;font-size:22px}dialog ol{margin:0 0 16px;padding-left:
 </style></head><body>
 <main id="lock" hidden><form id="lf"><h1>말씀퀴즈</h1><label for="pw">비밀번호를 입력해 주세요</label>
 <input id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
-<button class="btn lens" id="open">말씀 열기</button><p id="lm" role="alert"></p><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>폰에 어플로 저장</button></form></main>
+<button class="btn lens" id="open">말씀 열기</button><p id="lm" role="alert"></p><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>어플로 저장</button></form></main>
 <main id="home" hidden>
-<header><div class="w"><div class="hd"><h1 id="ttl">말씀</h1><div id="years"></div></div><div id="new"></div><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>폰에 어플로 저장</button></div></header>
+<header><div class="w"><div class="hd"><h1 id="ttl">말씀</h1><div id="years"></div></div><div id="new"></div><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>어플로 저장</button></div></header>
 <nav><div class="w">
 <div class="find"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input id="q" type="search" placeholder="제목이나 말씀 내용 찾기" aria-label="말씀 찾기" autocomplete="off"></div>
 <div class="chips" id="kinds"></div><div class="chips" id="months" aria-label="월 바로 가기"></div>
@@ -240,27 +243,44 @@ $('lf').onsubmit=async e=>{
   $('lock').hidden=false;
 })();
 }
-</script><dialog id="how"><h2>폰에 어플로 저장</h2><ol id="steps"></ol><button type="button" class="btn lens" id="hx">알겠어요</button></dialog>
+</script><dialog id="how"><img src="icon-192.png" alt=""><h2>말씀퀴즈 저장하기</h2><div id="hb" aria-live="polite"></div><button type="button" id="hx">나중에</button></dialog>
 <script>
 {
-let ask=null;
-const btns=[...document.querySelectorAll('.inst')],how=document.getElementById('how'),
+const $=i=>document.getElementById(i),how=$('how'),btns=[...document.querySelectorAll('.inst')],ua=navigator.userAgent,
 app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
-ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),
-inapp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|; wv\)/i.test(ua);
-const steps=inapp?['오른쪽 위나 아래의 메뉴를 눌러요.','다른 브라우저로 열기를 눌러 '+(ios?'사파리':'크롬')+'로 열어요.','거기서 이 버튼을 다시 눌러요.']
- :ios?['사파리에서 공유 버튼(네모에서 화살표가 위로 나온 모양)을 눌러요. 안 보이면 점 세 개(…)를 먼저 눌러요.','목록에서 홈 화면에 추가를 눌러요.','추가를 누르면 홈 화면에 말씀퀴즈 아이콘이 생겨요.']
- :['오른쪽 위의 점 세 개를 눌러요. Chrome 브라우저에서 열기가 보이면 그것부터 누르고, 점 세 개를 다시 눌러요.','홈 화면에 추가나 설치 및 바로가기 만들기를 눌러요.','바로가기 말고 설치를 골라요. 잠시 뒤 WQ 아이콘이 생겨요.'];
-document.getElementById('steps').innerHTML=steps.map(s=>`<li>${s}</li>`).join('');
-const show=v=>btns.forEach(b=>b.hidden=!v);
-show(!app);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
-addEventListener('appinstalled',()=>show(false));
-btns.forEach(b=>b.addEventListener('click',async()=>{
-  if(ask){const e=ask;ask=null;e.prompt();return}
-  how.showModal();
-}));
-document.getElementById('hx').onclick=()=>how.close();
+ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),droid=/Android/.test(ua),
+inapp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|; wv\)/i.test(ua),
+mem={get(k){try{return localStorage.getItem(k)}catch{return '1'}},set(k){try{localStorage.setItem(k,'1')}catch{}}},
+ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`,
+chrome='intent://'+location.host+location.pathname+'?save=1#Intent;scheme=https;package=com.android.chrome;end';
+let ask=null,late=false,timer=0,wait=false;
+function draw(){
+  let h;
+  if(ios&&inapp)h='<p>메뉴에서 <b>사파리로 열기</b>를 누른 뒤 다시 저장해 주세요.</p>';
+  else if(ios)h=`<div class="st">${ic('<path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/>')}<span>이 버튼을 눌러요<small>안 보이면 점 세 개(⋯) 안에 있어요</small></span></div><div class="st">${ic('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>')}<span>홈 화면에 추가를 눌러요</span></div>`;
+  else if(ask)h='<p>누르면 홈 화면에 아이콘이 생겨요.</p><button type="button" class="btn lens" id="go">설치</button>';
+  else if(droid&&inapp)h=`<p>크롬에서 열어야 저장할 수 있어요.</p><a class="btn lens" href="${chrome}">크롬으로 열기</a>`;
+  else if(!late)h='<p>준비하고 있어요. 30초쯤 걸릴 수 있어요.</p><button type="button" class="btn lens" disabled style="opacity:.5">잠시만요</button>';
+  else h=`<p>오른쪽 위 점 세 개를 누르고 <b>설치</b>가 들어간 메뉴를 눌러 주세요.</p>${droid?`<a class="btn lens" href="${chrome}">크롬으로 열기</a>`:''}`;
+  $('hb').innerHTML=h;
+}
+function open(){
+  mem.set('asked');draw();if(!how.open)how.showModal();
+  if(!ask&&!timer)timer=setTimeout(()=>{late=true;if(how.open&&!ask)draw()},35000);
+}
+async function install(){const e=ask;ask=null;how.close();e.prompt();await e.userChoice.catch(()=>{})}
+btns.forEach(b=>{b.hidden=app;b.addEventListener('click',()=>ask?install():open())});
+how.addEventListener('click',e=>{if(e.target.id==='go'&&ask)install()});
+$('hx').onclick=()=>how.close();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(how.open)draw();else if(wait&&!$('home').hidden){wait=false;open()}});
+addEventListener('appinstalled',()=>{btns.forEach(b=>b.hidden=true);if(how.open)how.close()});
+if(!app){
+  if(new URLSearchParams(location.search).has('save'))open();
+  else if((ios||droid)&&!mem.get('asked')){
+    const first=()=>{if(!$('home').hidden){see.disconnect();if(droid&&!inapp&&!ask)wait=true;else open()}},see=new MutationObserver(first);
+    see.observe($('home'),{attributes:true,attributeFilter:['hidden']});first();
+  }
+}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.error(e));
 }
 </script>
