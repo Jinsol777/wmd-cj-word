@@ -86,15 +86,18 @@ article h1 span{display:block}
 #mode button{min-width:0;height:40px;padding:0 13px;border-radius:20px}
 #mode button[aria-pressed=true],#mode button[aria-pressed=true]:hover{background:#fff;color:#4b2a1a}
 #mode:not([hidden])~button{min-width:40px}
-#body .k{white-space:nowrap}
-#body .k sup{font-size:12px;line-height:0;color:var(--mute);margin-right:2px;font-weight:500}
-#body .k input{height:1.6em;padding:0 .2em;border:0;border-bottom:2px solid var(--c);border-radius:5px 5px 0 0;background:var(--soft);text-align:center;font-weight:700;font-size:max(16px,1em);line-height:1.5}
+#art .k{white-space:nowrap}
+#art .k sup{font-size:12px;line-height:0;color:var(--mute);margin-right:2px;font-weight:500}
+#art .k input{height:1.6em;padding:0 .2em;border:0;border-bottom:2px solid var(--c);border-radius:5px 5px 0 0;background:var(--soft);text-align:center;font-weight:700;font-size:max(16px,1em);line-height:1.5}
 #body .v .k input{background:var(--bg)}
-#body .k input::placeholder{color:var(--mute);opacity:.55;font-weight:400}
-#body .k .ok{border-color:var(--ok);color:var(--ok)}
-#body .k .no{border-color:var(--no);color:var(--no)}
-#body .k b{color:var(--ok);margin-left:.25em}
-.how{color:var(--mute);margin:0}
+#art .k input::placeholder{color:var(--mute);opacity:.55;font-weight:400}
+#art .k .ok{border-color:var(--ok);color:var(--ok)}
+#art .k .no{border-color:var(--no);color:var(--no)}
+#art .k b{color:var(--ok);margin-left:.25em}
+.how{color:var(--mute);margin:0 0 16px}
+#art h1:has(.k){line-height:1.55}
+#art h1 .k input{height:1.4em;line-height:1.2}
+#art .same{color:var(--mute);letter-spacing:.05em}#art .same.on{color:var(--ok);font-weight:700;letter-spacing:0}
 #tool{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);padding:8px 0 max(8px,env(safe-area-inset-bottom))}
 #tool .w{display:flex;align-items:center;gap:6px;max-width:680px}
 #tool output{margin-right:auto;font-weight:700;line-height:1.25;font-size:15px}
@@ -194,7 +197,9 @@ function drawKinds(){
   const c=k=>all.filter(s=>yr(s)===year).filter(s=>k==='전체'||(k==='퀴즈'?s.quiz:s.kind===k)).length;
   $('kinds').innerHTML=['전체','주일','수요','퀴즈','특별'].filter(c).map(k=>`<button data-k="${k}" aria-pressed="${k===kind}">${k==='퀴즈'?LENS.replace(/"22"/g,'"17"'):''}${k} ${c(k)}</button>`).join('');
 }
-// 빈칸: blank[말씀 id] = [[문단, 시작, 길이], …], 시작은 색 표시를 뺀 글자 기준
+// 빈칸: blank[말씀 id] = [[문단, 시작, 길이], …], 시작은 색 표시를 뺀 글자 기준.
+// 문단이 -1, -2면 제목의 첫째, 둘째 줄이다. 네 번째 값이 있으면 빈칸이 아니라
+// 제목이 본문에 또 나온 곳이고, 그 번호의 제목 빈칸을 맞힐 때까지 가려 둔다.
 let gap=[];
 const norm=s=>s.normalize('NFC').replace(/[^\p{L}\p{N}]/gu,'');
 function cut([t,b],i){
@@ -204,15 +209,17 @@ function cut([t,b],i){
   for(const c of b){
     if(c==='\x01'||c==='\x02'){o+=c;continue}
     const r=rows.find(r=>r[1]===n);
-    if(r){g={key:r[0]+'-'+r[1],a:'',end:r[1]+r[2]};gap.push(g);o+='\x03'+(gap.length-1)+'\x04'}
+    if(r&&r.length>3){g={a:'',end:r[1]+r[2]};o+='\x05'+r[3]+'\x04'}
+    else if(r){g={key:r[0]+'-'+r[1],a:'',end:r[1]+r[2]};gap.push(g);o+='\x03'+(gap.length-1)+'\x04'}
     if(g&&n<g.end)g.a+=c;else o+=c;
     n+=c.length;
   }
   return [t,o];
 }
 const gaps=h=>h.replace(/[^\s\x01\x02]*\x03[^\s\x01\x02]*/g,w=>'<span class="k">'+w.replace(/\x03(\d+)\x04/g,(m,j)=>{
-  const a=gap[j].a;return `<sup>${+j+1}</sup><input data-j="${j}" aria-label="${+j+1}번 빈칸, ${a.length}글자" placeholder="${'○'.repeat(a.length)}" style="width:${(a.length*1.12+.8).toFixed(1)}em" enterkeyhint="next" autocomplete="off" autocapitalize="off" spellcheck="false">`})+'</span>');
-const inputs=()=>[...$('body').querySelectorAll('.k input')];
+  const a=gap[j].a;return `<sup>${+j+1}</sup><input data-j="${j}" aria-label="${+j+1}번 빈칸, ${a.length}글자" placeholder="${'○'.repeat(a.length)}" style="width:${(a.length*1.12+.8).toFixed(1)}em" enterkeyhint="next" autocomplete="off" autocapitalize="off" spellcheck="false">`})+'</span>')
+  .replace(/\x05(\d+)\x04/g,(m,j)=>`<span class="same" data-s="${j}"></span>`);
+const inputs=()=>[...$('art').querySelectorAll('.k input')];
 let work={v:{},done:false,ans:false};
 const keep=()=>store.set('blank-'+cur.id,JSON.stringify(work));
 function paint(){
@@ -224,6 +231,10 @@ function paint(){
     e.parentNode.querySelector(`b[data-j="${j}"]`)?.remove();
     if(work.ans&&!right){const b=document.createElement('b');b.dataset.j=j;b.textContent=g.a;e.after(b)}
   });
+  $('art').querySelectorAll('.same').forEach(e=>{
+    const a=gap[e.dataset.s].a,on=work.ans||work.done&&norm(work.v[gap[e.dataset.s].key]||'')===norm(a);
+    e.textContent=on?a:a.replace(/\S/g,'○');e.classList.toggle('on',!!on);
+  });
   $('score').textContent=work.done?`${ok} / ${gap.length} 맞음`:`${full} / ${gap.length}`;
   $('ans').textContent=work.ans?'정답 닫기':'정답 보기';
 }
@@ -232,7 +243,7 @@ function openBlank(){
   inputs().forEach((e,j)=>{e.value=work.v[gap[j].key]||''});paint();
 }
 function block([t,b],i,c){
-  const inl=s=>(mode==='빈칸'?gaps(esc(s)):hit(s,q)).replace(/\x01/g,'<em>').replace(/\x02/g,'</em>');
+  const inl=s=>(mode==='빈칸'&&blank[cur.id]?gaps(esc(s)):hit(s,q)).replace(/\x01/g,'<em>').replace(/\x02/g,'</em>');
   if(t==='v')return `<p class="v">${inl(b)}</p>`;
   if(/^<[^>]*>$/.test(b))return `<p class="n">${inl(b.slice(1,-1))}</p>`;
   const m=b.match(/^(\x01?)([◎◯○▶※]|\d{1,3}\.)\s*/);
@@ -241,14 +252,14 @@ function block([t,b],i,c){
 }
 function drawView(s){
   const i=all.indexOf(s),p=all[i-1],n=all[i+1],body=text&&text.get(s.id);
-  const can=!!(body&&blank[s.id]),fill=can&&mode==='빈칸';gap=[];
+  const can=!!(body&&blank[s.id]),fill=can&&mode==='빈칸',name=o=>esc(fill?when(o):flat(o));gap=[];
   $('mode').hidden=!can;$('back').style.marginRight=can?'0':'';
   $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   $('tool').hidden=!fill;
   $('art').className=CLS[s.kind];
-  $('art').innerHTML=`<div class="when">${esc(when(s))}</div><h1>${s.title.map(t=>`<span>${esc(t)}</span>`).join('')}</h1>${hears(s)}${s.quiz?quizA(s,'퀴즈 풀기'):''}
-${fill?'<p class="how">빈칸을 누르고 답을 적으세요. 동그라미 수가 글자 수예요. 적은 답은 이 기기에 저장돼요.</p>':''}<div id="body">${body?(fill?body.map(cut):body).map(block).join(''):'<p class="n">말씀을 불러오는 중이에요.</p>'}</div>
-<div class="end">${s.quiz?quizA(s,'이 말씀 퀴즈 풀기'):''}<div class="pn">${p?`<button data-id="${p.id}"><small>이전 말씀</small>${esc(flat(p))}</button>`:''}${n?`<button class="nx" data-id="${n.id}"><small>다음 말씀</small>${esc(flat(n))}</button>`:''}</div></div>`;
+  $('art').innerHTML=`<div class="when">${esc(when(s))}</div><h1>${s.title.map((t,i)=>`<span>${fill?gaps(esc(cut(['t',t],-1-i)[1])):esc(t)}</span>`).join('')}</h1>${hears(s)}${s.quiz?quizA(s,'퀴즈 풀기'):''}
+${fill?'<p class="how">빈칸을 누르고 답을 적으세요. 동그라미 수가 글자 수예요. 제목에도 빈칸이 있어요. 적은 답은 이 기기에 저장돼요.</p>':''}<div id="body">${body?(fill?body.map(cut):body).map(block).join(''):'<p class="n">말씀을 불러오는 중이에요.</p>'}</div>
+<div class="end">${s.quiz?quizA(s,'이 말씀 퀴즈 풀기'):''}<div class="pn">${p?`<button data-id="${p.id}"><small>이전 말씀</small>${name(p)}</button>`:''}${n?`<button class="nx" data-id="${n.id}"><small>다음 말씀</small>${name(n)}</button>`:''}</div></div>`;
   drawHear();if(fill)openBlank();
 }
 // 말씀 듣기: audio[말씀 id] = [{name, sec, bytes, file}]. 누를 때만 받는다.
@@ -403,7 +414,7 @@ async function more(raw){
     setYear(year===last?years[years.length-1]:year);
   }
   moreVer=ver;
-  if(cur){const y=scrollY,a=document.activeElement?.dataset?.j;drawView(cur);scrollTo(0,y);if(a)$('body').querySelector(`[data-j="${a}"]`)?.focus({preventScroll:true})}else if(location.hash.length>1)route();
+  if(cur){const y=scrollY,a=document.activeElement?.dataset?.j;drawView(cur);scrollTo(0,y);if(a)$('art').querySelector(`[data-j="${a}"]`)?.focus({preventScroll:true})}else if(location.hash.length>1)route();
 }
 $('lf').onsubmit=async e=>{
   e.preventDefault();$('open').disabled=true;$('lm').textContent='여는 중이에요.';
@@ -424,7 +435,7 @@ $('lf').onsubmit=async e=>{
   $('lock').hidden=false;
 })();
 // 새 버전 확인: 열 때, 화면으로 돌아올 때, 5분마다 ver.json을 본다
-const VER='d1661c586704';let moreVer='',busy=false,last=0;
+const VER='0110802d5475';let moreVer='',busy=false,last=0;
 async function check(){
   if(busy||document.hidden||Date.now()-last<3000)return;
   busy=true;last=Date.now();
