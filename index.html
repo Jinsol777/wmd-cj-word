@@ -117,6 +117,7 @@ dialog .st{display:flex;align-items:center;gap:14px;text-align:left;font-size:18
 .pn .nx{text-align:right;grid-column:2}
 .pn small{display:block;color:var(--mute);font-size:14px}
 @media(min-width:800px){li .t{font-size:20px}}
+#fresh{position:fixed;z-index:9;left:50%;top:68px;transform:translateX(-50%);white-space:nowrap;box-shadow:0 4px 18px #0006}
 #lock{min-height:100svh;background:var(--head);color:#fff;display:grid;place-items:center;padding:24px}
 #lock form{width:100%;max-width:340px;display:grid;gap:12px}
 #lock h1{font-size:40px;margin-bottom:6px}
@@ -129,6 +130,7 @@ dialog .st{display:flex;align-items:center;gap:14px;text-align:left;font-size:18
 #years:empty{display:none}
 #years button{color:#ffe9dc;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 </style></head><body>
+<button id="fresh" class="btn lens" hidden>새 내용이 있어요. 눌러서 새로 고침</button>
 <main id="lock" hidden><form id="lf"><h1>말씀퀴즈</h1><label for="pw">비밀번호를 입력해 주세요</label>
 <input id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
 <button class="btn lens" id="open">말씀 열기</button><p id="lm" role="alert"></p><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>어플로 저장</button></form></main>
@@ -301,7 +303,7 @@ let told=0;
 au.ontimeupdate=()=>{if(on.ready&&Math.abs(au.currentTime-told)>5){told=au.currentTime;store.set('at-'+on.file,Math.floor(told))}drawHear()};
 au.onplay=()=>{if(on.ready)on.msg='';drawHear()};au.onpause=drawHear;
 au.onended=()=>{if(on.ready){store.set('at-'+on.file,0);au.currentTime=0}drawHear()};
-let cur=null,quiz={},qs=null;
+let cur=null,quiz={},qs=null,again=null;
 function route(){
   const z=all.find(s=>s.quiz&&'#q-'+s.id===location.hash);
   $('quiz').hidden=!z;document.body.style.overflow=z?'hidden':'';
@@ -380,7 +382,7 @@ async function unlock(raw){
   all=d.list;quiz=d.quiz;text=new Map(d.text.map(r=>[r.id,r.body]));
   years=[...new Set(all.map(yr))].sort();
   $('lock').hidden=true;$('home').hidden=false;setYear(years[years.length-1]);route();
-  if(d.x)more(un(d.x)).catch(console.error);
+  if(d.x){again=()=>more(un(d.x));again().catch(console.error)}
 }
 // 잠긴 상자를 다시 만들지 않고 더하는 것: 녹음, 빈칸, 새 말씀. 상자 안의 열쇠 x로 연다.
 async function more(raw){
@@ -388,7 +390,8 @@ async function more(raw){
   const dec=async b=>{b=new Uint8Array(b);return crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12))};
   sound=async(a,on)=>new Blob([await dec(await (await grab(a.file,a.bytes,on)).arrayBuffer())]);
   const r=await fetch('more.bin',{cache:'no-cache'});if(!r.ok)throw new Error('more.bin '+r.status);
-  const d=JSON.parse(await new Response(new Blob([await dec(await r.arrayBuffer())]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  const raw2=await r.arrayBuffer(),ver=[...new Uint8Array(await crypto.subtle.digest('SHA-256',raw2))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,12);
+  const d=JSON.parse(await new Response(new Blob([await dec(raw2)]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   blank=d.blank||{};audio=d.audio||{};
   for(const s of d.list||[]){const i=all.findIndex(o=>o.id===s.id);if(i<0)all.push(s);else all[i]=s}
   for(const s of d.text||[])text.set(s.id,s.body);
@@ -399,7 +402,8 @@ async function more(raw){
     if(cur)cur=all.find(s=>s.id===cur.id);
     setYear(year===last?years[years.length-1]:year);
   }
-  if(cur)drawView(cur);else if(location.hash.length>1)route();
+  moreVer=ver;
+  if(cur){const y=scrollY,a=document.activeElement?.dataset?.j;drawView(cur);scrollTo(0,y);if(a)$('body').querySelector(`[data-j="${a}"]`)?.focus({preventScroll:true})}else if(location.hash.length>1)route();
 }
 $('lf').onsubmit=async e=>{
   e.preventDefault();$('open').disabled=true;$('lm').textContent='여는 중이에요.';
@@ -409,10 +413,36 @@ $('lf').onsubmit=async e=>{
   $('open').disabled=false;
 };
 (async()=>{
+  if(self!==top){
+    // Claude 안의 사본에서는 녹음과 빈칸을 받을 수 없어서 진짜 사이트로 보낸다
+    $('lf').innerHTML='<h1>잠갔어요</h1><span>대화에 "했어"라고 알려 주시면 사이트에 올려요. 말씀은 아래 사이트에서 보세요.</span><a class="btn lens" target="_blank" rel="noopener" href="https://jinsol777.github.io/wmd-cj-word/">말씀퀴즈 사이트 열기</a>';
+    $('lock').hidden=false;return;
+  }
+  setTimeout(check,4000);setInterval(check,300000);
   const k=store.get('key');
   if(k)try{await unlock(un(k));return}catch{}
   $('lock').hidden=false;
 })();
+// 새 버전 확인: 열 때, 화면으로 돌아올 때, 5분마다 ver.json을 본다
+const VER='d1661c586704';let moreVer='',busy=false,last=0;
+async function check(){
+  if(busy||document.hidden||Date.now()-last<3000)return;
+  busy=true;last=Date.now();
+  try{
+    const v=await (await fetch('ver.json?t='+last,{cache:'no-store'})).json();
+    if(v.page!==VER){
+      const r=await fetch('./?v='+last,{cache:'no-store'}),t=await r.clone().text();
+      // 새 화면이 정말 도착했을 때만 바꾼다(되풀이해서 새로 고치지 않게)
+      if(!r.ok||!t.includes("VER='"+v.page+"'"))return;
+      if(self.caches)for(const n of await caches.keys())if(n.startsWith('malssum'))await (await caches.open(n)).put('./',r.clone());
+      const typing=/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)&&document.activeElement.value;
+      if(!typing&&au.paused&&!qs&&!document.querySelector('dialog[open]'))location.reload();
+      else $('fresh').hidden=false;
+    }else if(again&&moreVer&&v.more!==moreVer)await again()
+  }catch(x){console.warn(x)}finally{busy=false}
+}
+document.addEventListener('visibilitychange',check);addEventListener('focus',check);addEventListener('online',check);
+$('fresh').onclick=()=>location.reload();
 }
 </script><dialog id="how"><img src="icon-192.png" alt=""><h2>말씀퀴즈 저장하기</h2><div id="hb" aria-live="polite"></div><button type="button" id="hx">나중에</button></dialog>
 <script>

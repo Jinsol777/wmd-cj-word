@@ -51,6 +51,7 @@ async function asset(req) {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  if (/[?&][vt]=/.test(u.search) && u.origin === location.origin) return; // 새 버전 확인은 저장하지 않는다
   if (e.request.mode === 'navigate') return e.respondWith(page(e));
   if (u.origin === location.origin && u.pathname.endsWith('/more.bin')) return e.respondWith(fresh(e.request));
   if (u.origin === location.origin || /^fonts\.(googleapis|gstatic)\.com$/.test(u.host)) e.respondWith(asset(e.request));
