@@ -276,7 +276,7 @@ function drawView(s){
   zoom(!fill);
   $('art').className=CLS[s.kind];
   $('art').innerHTML=`<div class="when">${esc(when(s))}</div><h1>${s.title.map((t,i)=>`<span>${fill?gaps(esc(cut(['t',t],-1-i)[1])):esc(t)}</span>`).join('')}</h1>${hears(s)}${s.quiz?quizA(s,'퀴즈 풀기'):''}
-${fill?'<p class="how">빈칸을 누르고 답을 적으세요. 앞의 번호를 누르면 정답이 보이고, 다시 누르면 닫혀요. 적은 답은 이 기기에 저장돼요.</p>':''}<div id="body">${body?(fill?body.map(cut):body).map(block).join(''):'<p class="n">말씀을 불러오는 중이에요.</p>'}</div>
+${fill?'<p class="how">빈칸을 누르고 답을 적으세요. 앞의 번호를 누르면 정답이 보이고, 다시 누르면 닫혀요.</p>':''}<div id="body">${body?(fill?body.map(cut):body).map(block).join(''):'<p class="n">말씀을 불러오는 중이에요.</p>'}</div>
 <div class="end">${s.quiz?quizA(s,'이 말씀 퀴즈 풀기'):''}<div class="pn">${p?`<button data-id="${p.id}"><small>이전 말씀</small>${name(p)}</button>`:''}${n?`<button class="nx" data-id="${n.id}"><small>다음 말씀</small>${name(n)}</button>`:''}</div></div>`;
   drawHear();if(fill)openBlank();
 }
@@ -460,7 +460,7 @@ $('lf').onsubmit=async e=>{
   $('lock').hidden=false;
 })();
 // 새 버전 확인: 열 때, 화면으로 돌아올 때, 5분마다 ver.json을 본다
-const VER='a1f5889ce956';let moreVer='',busy=false,last=0;
+const VER='a23d82182537';let moreVer='',busy=false,last=0;
 async function check(){
   if(busy||document.hidden||Date.now()-last<3000)return;
   busy=true;last=Date.now();
