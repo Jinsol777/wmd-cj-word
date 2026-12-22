@@ -250,7 +250,7 @@ ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&n
 inapp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|; wv\)/i.test(ua);
 const steps=inapp?['오른쪽 위나 아래의 메뉴를 눌러요.','다른 브라우저로 열기를 눌러 '+(ios?'사파리':'크롬')+'로 열어요.','거기서 이 버튼을 다시 눌러요.']
  :ios?['사파리에서 공유 버튼(네모에서 화살표가 위로 나온 모양)을 눌러요. 안 보이면 점 세 개(…)를 먼저 눌러요.','목록에서 홈 화면에 추가를 눌러요.','추가를 누르면 홈 화면에 말씀퀴즈 아이콘이 생겨요.']
- :['크롬 오른쪽 위의 점 세 개를 눌러요.','홈 화면에 추가나 앱 설치를 눌러요.','설치를 누르면 말씀퀴즈 아이콘이 생겨요.'];
+ :['오른쪽 위의 점 세 개를 눌러요. Chrome 브라우저에서 열기가 보이면 그것부터 누르고, 점 세 개를 다시 눌러요.','홈 화면에 추가나 설치 및 바로가기 만들기를 눌러요.','바로가기 말고 설치를 골라요. 잠시 뒤 WQ 아이콘이 생겨요.'];
 document.getElementById('steps').innerHTML=steps.map(s=>`<li>${s}</li>`).join('');
 const show=v=>btns.forEach(b=>b.hidden=!v);
 show(!app);
