@@ -96,16 +96,16 @@ dialog h2{padding:0 0 8px;font-size:22px}dialog ol{margin:0 0 16px;padding-left:
 #lock .btn{height:52px;width:100%}
 #lock .btn:disabled{opacity:.6}
 #lock p{margin:0;min-height:1.6em;color:#ffd9c4}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:4px 14px;flex-wrap:wrap}
+#years{display:flex;gap:16px;flex-wrap:wrap}
 #years:empty{display:none}
-#years{display:flex;gap:18px;padding-top:12px}
-#years button{color:#f0cdb6;min-height:44px;font-weight:700;font-size:18px;border-bottom:3px solid transparent}
-#years button[aria-pressed=true]{color:#fff;border-color:var(--lens)}
+#years button{color:#ffe9dc;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 </style></head><body>
 <main id="lock" hidden><form id="lf"><h1>말씀퀴즈</h1><label for="pw">비밀번호를 입력해 주세요</label>
 <input id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
 <button class="btn lens" id="open">말씀 열기</button><p id="lm" role="alert"></p><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>폰에 어플로 저장</button></form></main>
 <main id="home" hidden>
-<header><div class="w"><h1 id="ttl">말씀</h1><div id="years"></div><div id="new"></div><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>폰에 어플로 저장</button></div></header>
+<header><div class="w"><div class="hd"><h1 id="ttl">말씀</h1><div id="years"></div></div><div id="new"></div><button type="button" class="inst" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>폰에 어플로 저장</button></div></header>
 <nav><div class="w">
 <div class="find"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input id="q" type="search" placeholder="제목이나 말씀 내용 찾기" aria-label="말씀 찾기" autocomplete="off"></div>
 <div class="chips" id="kinds"></div><div class="chips" id="months" aria-label="월 바로 가기"></div>
@@ -194,7 +194,7 @@ function route(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.id)location.hash='d-'+b.dataset.id;
-  if(b.dataset.y)setYear(b.dataset.y);
+  if(b.dataset.y){setYear(b.dataset.y);scrollTo(0,0)}
   if(b.dataset.k){kind=b.dataset.k;drawKinds();drawList()}
   if(b.dataset.m)$(b.dataset.m).scrollIntoView({block:'start'});
 });
@@ -208,7 +208,8 @@ function setYear(y){
     year=y;kind='전체';
     const mine=all.filter(s=>yr(s)===year),s=mine[mine.length-1];
     $('ttl').textContent=year+' 말씀';
-    $('years').innerHTML=years.length>1?years.map(y=>`<button data-y="${y}" aria-pressed="${y===year}">${y}</button>`).join(''):'';
+    const yi=years.indexOf(y),now=years[years.length-1];
+    $('years').innerHTML=(yi>0?`<button data-y="${years[yi-1]}">전 년도 말씀 보기</button>`:'')+(y!==now?`<button data-y="${now}">${now}년으로 돌아가기</button>`:'');
     $('new').innerHTML=`<button class="new" data-id="${s.id}"><small>가장 최근 말씀 · ${mon(s)}월 ${day(s)}일 ${esc(s.name)}</small><span class="t">${esc(flat(s))}</span></button><div class="row"><button class="btn read" data-id="${s.id}">말씀 읽기</button>${s.quiz?quizA(s,'퀴즈 풀기'):''}</div>`;
     $('foot').textContent=`말씀 ${mine.length}개 · 노란 돋보기를 누르면 퀴즈로 가요.`;
     drawKinds();drawList();
@@ -223,7 +224,7 @@ async function unlock(raw){
   const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:un(BOX.iv)},k,un(BOX.data));
   const d=JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   all=d.list;quiz=d.quiz;text=new Map(d.text.map(r=>[r.id,r.body]));
-  years=[...new Set(all.map(yr))];
+  years=[...new Set(all.map(yr))].sort();
   $('lock').hidden=true;$('home').hidden=false;setYear(years[years.length-1]);route();
 }
 $('lf').onsubmit=async e=>{
