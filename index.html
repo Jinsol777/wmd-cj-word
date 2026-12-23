@@ -106,6 +106,13 @@ article h1 span{display:block}
 #art h1:has(.k){line-height:1.55}
 #art h1 .k input{height:1.4em;line-height:1.2}
 #art .same{color:var(--mute);letter-spacing:.05em}#art .same.on{color:var(--ok);font-weight:700;letter-spacing:0}
+#fresh1:not(:empty){margin:0 0 8px}#fresh1 .btn{background:var(--soft)}#fresh1 p{margin:0;color:var(--ok);font-weight:500}
+.star{float:right;width:104px;margin:-20px -10px 0 4px;padding:4px 0;color:var(--c);text-align:center;line-height:1.2}
+.star svg{display:block;width:104px;height:48px;margin:0 auto 2px;fill:none;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-3deg)}.star .tw{fill:#ffd23f;stroke:#4a2a1a;stroke-width:1.6}.star .o{stroke:#4a2a1a;stroke-width:10.5}
+.star small{font-size:14px;font-weight:700}.star:active svg{transform:rotate(5deg) scale(1.1)}
+#fresh1 p button{min-height:44px;padding:0 6px;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#fresh1 small{font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+#art .new1{background:none!important;border:2px solid var(--c);color:var(--c)}
 #tool{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);padding:8px 0 max(8px,env(safe-area-inset-bottom))}
 #tool .w{display:flex;align-items:center;gap:6px;max-width:680px}
 #tool output{margin-right:auto;font-weight:700;line-height:1.25;font-size:15px}
@@ -169,7 +176,7 @@ CLS={주일:'sun',수요:'wed',특별:'spc'},
 mon=s=>+s.id.slice(5,7),day=s=>+s.id.slice(8),
 when=s=>`${s.id.slice(0,4)}년 ${mon(s)}월 ${day(s)}일 ${s.name}`,
 flat=s=>s.title.join(' ');
-let year='',years=[],all=[],text=null,blank={},audio={},mode='본문',kind='전체',q='',top0=0,saved;
+let year='',years=[],all=[],text=null,blank={},pool={},audio={},mode='본문',kind='전체',q='',top0=0,saved;
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 let fs=+store.get('fs')||17;
 const size=d=>{fs=Math.min(28,Math.max(15,fs+d));document.documentElement.style.setProperty('--fs',fs+'px');store.set('fs',fs)};
@@ -210,10 +217,10 @@ function drawKinds(){
 // 빈칸: blank[말씀 id] = [[문단, 시작, 길이], …], 시작은 색 표시를 뺀 글자 기준.
 // 문단이 -1, -2면 제목의 첫째, 둘째 줄이다. 네 번째 값이 있으면 빈칸이 아니라
 // 제목이 본문에 또 나온 곳이고, 그 번호의 제목 빈칸을 맞힐 때까지 가려 둔다.
-let gap=[];
+let gap=[],rows0=[];
 const norm=s=>s.normalize('NFC').replace(/[^\p{L}\p{N}]/gu,'');
 function cut([t,b],i){
-  const rows=(blank[cur.id]||[]).filter(r=>r[0]===i);
+  const rows=rows0.filter(r=>r[0]===i);
   if(!rows.length)return [t,b];
   let o='',n=0,g=null;
   for(const c of b){
@@ -230,7 +237,7 @@ const gaps=h=>h.replace(/[^\s\x01\x02]*\x03[^\s\x01\x02]*/g,w=>'<span class="k">
   const a=gap[j].a;return `<button data-peek="${j}" aria-label="${+j+1}번 정답 보기">${+j+1}</button><i><input data-j="${j}" aria-label="${+j+1}번 빈칸, ${a.length}글자" placeholder="${'○'.repeat(a.length)}" style="width:${(a.length*1.12+.8).toFixed(1)}em" enterkeyhint="next" autocomplete="off" autocapitalize="off" spellcheck="false"></i>`})+'</span>')
   .replace(/\x05(\d+)\x04/g,(m,j)=>`<span class="same" data-s="${j}"></span>`);
 const inputs=()=>[...$('art').querySelectorAll('.k input')];
-let work={v:{},done:false},all1=false,peek={}; // 정답: 아래 버튼으로 전체를 열었는지(빈칸 옆), 번호로 연 것(빈칸 안)
+let work={v:{},done:false},undo=null,again1=false,all1=false,peek={}; // 정답: 아래 버튼으로 전체를 열었는지(빈칸 옆), 번호로 연 것(빈칸 안)
 const keep=()=>store.set('blank-'+cur.id,JSON.stringify(work));
 function paint(){
   let ok=0,full=0;
@@ -252,10 +259,57 @@ function paint(){
   $('score').textContent=work.done?`${ok} / ${gap.length} 맞음`:`${full} / ${gap.length}`;
   $('ans').textContent=all1?'정답 닫기':'정답 보기';
 }
-function openBlank(){
+const at=r=>r[0]+'-'+r[1];
+// 지금 풀 빈칸. work.set이 없으면 처음 빈칸(blank), 있으면 새로 뽑은 것(제목과 본문 자리)
+function loadWork(){
   try{work={v:{},done:false,...JSON.parse(store.get('blank-'+cur.id)||'{}')}}catch{work={v:{},done:false}}
+  const o=pool[cur.id];rows0=blank[cur.id]||[];
+  if(!work.set||!o)return;
+  const has=new Set(work.set),t=o.t.filter(r=>has.has(at(r)));
+  rows0=[...t.map(r=>r.slice(0,3)),...t.flatMap((r,g)=>r[3].map(m=>[...m,g])),...o.b.filter(r=>has.has(at(r))).map(r=>r.slice(0,3))];
+}
+// 새 빈칸: 말씀을 고르게 나눠 칸마다 하나씩 뽑는다. 이번 바퀴에 나온 자리는 빼고, 나온 낱말은 되도록 피한다
+function draw(){
+  const o=pool[cur.id],body=text.get(cur.id),off=[];let len=0;
+  for(const [,b] of body){off.push(len);len+=plain(b).length}
+  const word=r=>r[0]<0?cur.title[-1-r[0]].substr(r[1],r[2]):plain(body[r[0]][1]).substr(r[1],r[2]);
+  const first=blank[cur.id],want=first.filter(r=>r.length<4&&r[0]>=0).length;
+  const now=new Set(work.set||first.filter(r=>r.length<4).map(at));
+  const nowWords=new Set([...o.t,...o.b].filter(r=>now.has(at(r))).map(word));
+  const pickSet=used=>{
+    const seen=new Set([...o.t,...o.b].filter(r=>used.has(at(r))).map(word));
+    // 제목: 줄마다 하나. 될 수 있으면 방금 것과 다른 낱말
+    const t=[...new Set(o.t.map(r=>r[0]))].map(li=>{
+      const c=o.t.filter(r=>r[0]===li),a=c.filter(r=>!used.has(at(r))),b=c.filter(r=>!now.has(at(r)));
+      const l=a.length?a:b.length?b:c;return l[Math.floor(Math.random()*l.length)]});
+    const hide=t.flatMap(r=>r[3]),out=[],mine=new Set(t.map(word)),p=r=>off[r[0]]+r[1];
+    const left=o.b.filter(r=>!used.has(at(r))&&!nowWords.has(word(r))&&!hide.some(m=>m[0]===r[0]&&m[1]<r[1]+r[2]&&r[1]<m[1]+m[2]));
+    const ok=r=>!mine.has(word(r))&&out.every(x=>p(r)>=p(x)+x[2]+20||p(x)>=p(r)+r[2]+20);
+    const one=c=>{
+      const a=c.filter(ok),b=a.filter(r=>!seen.has(word(r))),l=b.length?b:a;if(!l.length)return;
+      let n=Math.random()*l.reduce((a,r)=>a+r[3],0);
+      const g=l.find(r=>(n-=r[3])<0)||l[0];out.push(g);mine.add(word(g));
+    };
+    for(let i=0;i<want;i++)one(left.filter(r=>p(r)>=i*len/want&&p(r)<(i+1)*len/want));
+    for(let i=out.length;i<want;i++)one(left); // 뽑을 것이 없던 칸만큼 다른 곳에서 더 뽑는다
+    return {t,out};
+  };
+  let used=new Set([...(work.used||[]),...now]),g=pickSet(used);again1=false;
+  if(g.out.length<want*.85&&used.size>now.size){used=now;g=pickSet(used);again1=true} // 한 바퀴 다 돌았으면 방금 것만 빼고 다시 섞는다
+  undo=JSON.stringify(work);
+  work={v:{},done:false,set:[...g.t,...g.out].map(at),used:[...used],n:(work.n||1)+1};
+  keep();drawView(cur);$('art').scrollIntoView();scrollTo(0,0);
+}
+const typed=()=>gap.filter(g=>norm(work.v[g.key]||'')).length;
+function drawNew(){
+  const e=$('fresh1');if(!e)return;
+  const n=typed();
+  e.innerHTML=(undo?`<p role="status">${again1?'한 바퀴를 다 돌아서 다시 섞었어요.':'새 빈칸이 나왔어요.'} <button data-do="undo">되돌리기</button></p>`:'')
+    +(n&&n<gap.length?`<button class="btn" data-do="go">이어서 풀기 <small>${n}/${gap.length}</small></button>`:'');
+}
+function openBlank(){
   all1=false;peek={};
-  inputs().forEach((e,j)=>{e.value=work.v[gap[j].key]||''});paint();
+  inputs().forEach((e,j)=>{e.value=work.v[gap[j].key]||''});paint();drawNew();
 }
 function block([t,b],i,c){
   const inl=s=>glue((mode==='빈칸'&&blank[cur.id]?gaps(esc(s)):hit(s,q)).replace(/\x01/g,'<em>').replace(/\x02/g,'</em>'));
@@ -274,10 +328,10 @@ function drawView(s){
   $('tool').hidden=!fill;
   // 빈칸에서는 화면이 살짝 확대되면 아래 버튼이 밀려나서 확대를 막는다. 글씨는 가 버튼으로 키운다
   zoom(!fill);
-  $('art').className=CLS[s.kind];
-  $('art').innerHTML=`<div class="when">${esc(when(s))}</div><h1>${s.title.map((t,i)=>`<span>${fill?gaps(esc(cut(['t',t],-1-i)[1])):esc(t)}</span>`).join('')}</h1>${hears(s)}${s.quiz?quizA(s,'퀴즈 풀기'):''}
-${fill?'<p class="how">빈칸을 누르고 답을 적으세요. 앞의 번호를 누르면 정답이 보이고, 다시 누르면 닫혀요.</p>':''}<div id="body">${body?(fill?body.map(cut):body).map(block).join(''):'<p class="n">말씀을 불러오는 중이에요.</p>'}</div>
-<div class="end">${s.quiz?quizA(s,'이 말씀 퀴즈 풀기'):''}<div class="pn">${p?`<button data-id="${p.id}"><small>이전 말씀</small>${name(p)}</button>`:''}${n?`<button class="nx" data-id="${n.id}"><small>다음 말씀</small>${name(n)}</button>`:''}</div></div>`;
+  $('art').className=CLS[s.kind];if(fill)loadWork();
+  $('art').innerHTML=`<div class="when">${esc(when(s))}</div>${fill&&pool[s.id]?'<button class="star" data-do="new" aria-label="새 빈칸"><svg viewBox="0 -12 100 48" aria-hidden="true"><path class="o" d="M7.0 29.2 8.1 6.1Q14.9 18.2 23.6 27.0L24.7 4.9"/><path class="o" d="M45.3 7.5Q39.3 6.6 34.2 7.7L35.2 27.2Q41.3 27.3 46.3 25.5M35.2 17.0Q40.3 17.0 44.3 16.2"/><path class="o" d="M53.1 9.0Q54.5 18.8 58.7 25.0Q61.9 19.4 62.8 13.8Q65.1 19.4 69.1 23.8Q72.1 17.0 72.6 9.0"/><path d="M7.0 29.2 8.1 6.1Q14.9 18.2 23.6 27.0L24.7 4.9" stroke="#ff7a59"/><path d="M45.3 7.5Q39.3 6.6 34.2 7.7L35.2 27.2Q41.3 27.3 46.3 25.5M35.2 17.0Q40.3 17.0 44.3 16.2" stroke="#ffb800"/><path d="M53.1 9.0Q54.5 18.8 58.7 25.0Q61.9 19.4 62.8 13.8Q65.1 19.4 69.1 23.8Q72.1 17.0 72.6 9.0" stroke="#35b58a"/><path class="tw" d="M88 -6c1.200 6 3 7.800 9 9-6 1.200-7.800 3-9 9-1.200-6-3-7.800-9-9 6-1.200 7.800-3 9-9z"/><path class="tw" d="M76 -9.500c.5 2.500 1.200 3.200 3.700 3.700-2.500.5-3.200 1.200-3.700 3.700-.5-2.500-1.200-3.200-3.700-3.700 2.500-.5 3.200-1.200 3.700-3.700z"/></svg><small>새 빈칸</small></button>':''}<h1>${s.title.map((t,i)=>`<span>${fill?gaps(esc(cut(['t',t],-1-i)[1])):esc(t)}</span>`).join('')}</h1>${hears(s)}${s.quiz?quizA(s,'퀴즈 풀기'):''}
+${fill?'<p class="how">빈칸을 누르고 답을 적으세요. 앞의 번호를 누르면 정답이 보이고, 다시 누르면 닫혀요.</p><div id="fresh1"></div>':''}<div id="body">${body?(fill?body.map(cut):body).map(block).join(''):'<p class="n">말씀을 불러오는 중이에요.</p>'}</div>
+<div class="end">${fill&&pool[s.id]?'<button class="btn new1" data-do="new">새 빈칸으로 다시 풀기</button>':''}${s.quiz?quizA(s,'이 말씀 퀴즈 풀기'):''}<div class="pn">${p?`<button data-id="${p.id}"><small>이전 말씀</small>${name(p)}</button>`:''}${n?`<button class="nx" data-id="${n.id}"><small>다음 말씀</small>${name(n)}</button>`:''}</div></div>`;
   drawHear();if(fill)openBlank();
 }
 // 말씀 듣기: audio[말씀 id] = [{name, sec, bytes, file}]. 누를 때만 받는다.
@@ -340,7 +394,7 @@ function route(){
   if(qs){qs=null;$('qf').srcdoc='';if(location.hash===(cur?'#d-'+cur.id:'#list')||(!cur&&!location.hash))return}
   const s=all.find(s=>'#d-'+s.id===location.hash);
   if(!cur&&s)top0=scrollY;
-  const was=cur;cur=s||null;if(was!==cur){mode='본문';hush();zoom(true)}
+  const was=cur;cur=s||null;if(was!==cur){mode='본문';undo=null;hush();zoom(true)}
   $('home').hidden=!!s;$('view').hidden=!s;
   if(s){drawView(s);const m=q&&$('body').querySelector('mark');if(m)m.scrollIntoView({block:'center'});else scrollTo(0,0)}
   else if(was)scrollTo(0,top0);
@@ -364,7 +418,7 @@ $('mode').onclick=e=>{
 $('art').addEventListener('input',e=>{
   if(e.target.type==='range'){on.drag=true;e.target.previousSibling.textContent=clock(e.target.value);return}
   const j=e.target.dataset.j;if(j===undefined)return;
-  work.v[gap[j].key]=e.target.value;e.target.className='';
+  work.v[gap[j].key]=e.target.value;e.target.className='';if(undo){undo=null;drawNew()}
   if(!work.done)paint();
   keep();
 });
@@ -382,13 +436,19 @@ $('ans').onclick=()=>{
   all1=!all1;peek={};paint();
   if(p&&y<innerHeight&&scrollY)scrollBy(0,p.getBoundingClientRect().top-y);
 };
+$('art').addEventListener('click',e=>{
+  const d=e.target.closest('[data-do]')?.dataset.do;
+  if(d==='new')draw();
+  if(d==='undo'){work=JSON.parse(undo);undo=null;keep();drawView(cur)}
+  if(d==='go'){const n=inputs().find(e=>!norm(e.value));if(n){n.scrollIntoView({block:'center'});n.focus({preventScroll:true})}}
+});
 $('art').addEventListener('click',e=>{const j=e.target.dataset.peek;if(j!==undefined){peek[j]=!peek[j];paint()}});
 $('art').addEventListener('focusin',e=>{const j=e.target.dataset.j;if(j!==undefined&&peek[j]){peek[j]=false;paint()}});
 let sure=0;
 $('redo').onclick=()=>{
   const b=$('redo');clearTimeout(sure);
   if(b.textContent==='다시 풀기'){b.textContent='지울까요?';sure=setTimeout(()=>{b.textContent='다시 풀기'},4000);return}
-  b.textContent='다시 풀기';work={v:{},done:false};keep();openBlank();
+  b.textContent='다시 풀기';work={...work,v:{},done:false};undo=null;keep();openBlank();
 };
 $('qback').onclick=()=>{location.hash=cur?'d-'+cur.id:'list'};
 $('back').onclick=()=>{location.hash='list'};
@@ -428,7 +488,7 @@ async function more(raw){
   const r=await fetch('more.bin',{cache:'no-cache'});if(!r.ok)throw new Error('more.bin '+r.status);
   const raw2=await r.arrayBuffer(),ver=[...new Uint8Array(await crypto.subtle.digest('SHA-256',raw2))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,12);
   const d=JSON.parse(await new Response(new Blob([await dec(raw2)]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-  blank=d.blank||{};audio=d.audio||{};
+  blank=d.blank||{};pool=d.pool||{};audio=d.audio||{};
   for(const s of d.list||[]){const i=all.findIndex(o=>o.id===s.id);if(i<0)all.push(s);else all[i]=s}
   for(const s of d.text||[])text.set(s.id,s.body);
   Object.assign(quiz,d.quiz);
@@ -460,7 +520,7 @@ $('lf').onsubmit=async e=>{
   $('lock').hidden=false;
 })();
 // 새 버전 확인: 열 때, 화면으로 돌아올 때, 5분마다 ver.json을 본다
-const VER='a23d82182537';let moreVer='',busy=false,last=0;
+const VER='af3761277fbf';let moreVer='',busy=false,last=0;
 async function check(){
   if(busy||document.hidden||Date.now()-last<3000)return;
   busy=true;last=Date.now();
