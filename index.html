@@ -520,7 +520,7 @@ $('lf').onsubmit=async e=>{
   $('lock').hidden=false;
 })();
 // 새 버전 확인: 열 때, 화면으로 돌아올 때, 5분마다 ver.json을 본다
-const VER='af3761277fbf';let moreVer='',busy=false,last=0;
+const VER='7106e6a2b859';let moreVer='',busy=false,last=0;
 async function check(){
   if(busy||document.hidden||Date.now()-last<3000)return;
   busy=true;last=Date.now();
@@ -581,4 +581,5 @@ if(!app){
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.error(e));
 }
 </script>
+<script src="rec.js?v=1" data-site="quiz"></script>
 </body></html>
